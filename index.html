@@ -3,11 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6fd8ff">
+<meta name="mobile-web-app-capable" content="yes">
 <title>猪猪乱斗 · 风车农场</title>
 <style>:root{--ink:#3c2942;--cream:#fff9de;--gold:#ffd547;--red:#ff5658;--blue:#5186ff;color:var(--ink);font:900 22px Arial,"Microsoft YaHei",sans-serif}
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;overflow:hidden;background:#34283d;height:100dvh;display:grid;place-items:center;touch-action:none}
+html,body{margin:0;overflow:hidden;overscroll-behavior:none;touch-action:none}
+body{position:fixed;inset:0;background:#34283d;display:grid;place-items:center;-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
 #game{position:absolute;width:1440px;height:810px;overflow:hidden;isolation:isolate}
 #world,header,.nav,#hud,#prompt,.timer,#veil,footer,#announcement{position:absolute}
 #world{inset:0;pointer-events:none}
@@ -22,7 +25,7 @@ header{inset:19px 38px auto;height:55px;z-index:3}
 .logo span+span{color:#ffdb4d;transform:rotate(6deg) translateY(4px)}
 .logo svg{width:40px;height:48px;fill:var(--gold);stroke:var(--ink);stroke-width:3px;transform:rotate(-10deg) translate(-3px,6px)}
 .nav{right:0;top:0;display:flex;gap:13px;align-items:center}
-.tabs,.icon,.portrait,.timer,#go,#keys,.bar,.meter>div,#touch button{border:4px solid var(--ink);background:var(--cream);box-shadow:0 4px var(--ink)}
+.tabs,.icon,.portrait,.timer,#go,#keys,.bar,.meter>div{border:4px solid var(--ink);background:var(--cream);box-shadow:0 4px var(--ink)}
 .icon{height:50px;width:52px;border-radius:18px;display:grid;place-items:center}
 .icon svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .tabs{display:flex;gap:3px;border-radius:18px;padding:3px;margin-right:8px;font-size:20px}
@@ -68,7 +71,7 @@ header{inset:19px 38px auto;height:55px;z-index:3}
 #subtitle{margin-top:24px;color:white;font-size:28px;-webkit-text-stroke:8px var(--ink);letter-spacing:3px}
 #announcement{top:223px;width:100%;text-align:center;font-size:62px;pointer-events:none;z-index:1}
 footer{inset:auto 0 22px;display:flex;justify-content:center}
-#keys,#touch>div,.keyset,.bind{display:flex;align-items:center}
+#keys,.keyset,.bind{display:flex;align-items:center}
 #keys{border-radius:24px;padding:13px 32px;gap:34px;box-shadow:0 5px var(--ink);background:#fff7d9}
 .keyset{gap:26px}
 .bind{gap:6px;white-space:nowrap}
@@ -85,23 +88,164 @@ kbd{background:#fffef4;min-width:39px;padding:0 7px;text-align:center;display:in
 .dual .bind{gap:3px}
 .dual .bind b{margin-left:2px}
 .dual .bind.hot:after{display:none}
-#touch{display:none;justify-content:space-between;width:100%;padding:0 36px}
-#touch>div{gap:18px}
-#touch button{height:105px;min-width:114px;padding:0 25px;border-radius:50px;font-size:34px}
-#touch [data-action="spin"]{background:var(--gold)}
-#touch:has([data-action="crouch"].down) [data-action="punch"] span{display:none}
-#touch:has([data-action="crouch"].down) [data-action="punch"]:after{content:"拱猪"}
-#touch .down{background:#ff8968;translate:0 4px}
-@media (pointer:coarse){
-  #game:not(.dual) #touch{display:flex}
-  #game:not(.dual) #keys,#hint{display:none}
-  .icon{width:60px;height:55px}
+#expand,.pad,#mobileTip,#outskirts{display:none}
+
+/* The touch UI uses CSS pixels. Only the SVG arena scales with its available rectangle. */
+#game.mobile{
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
+  --edge:clamp(8px,2.5vw,22px);
+  --chrome:0px;--hud:58px;--deck:clamp(64px,20vh,94px);
+  --head:calc(var(--st) + var(--chrome));--hand:calc(var(--sb) + var(--deck));
+  --icon:42px;--frame:2.5px solid var(--ink);
+  inset:0;width:100%;height:100%;height:100dvh;isolation:isolate;background:#6fd8ff;
+}
+.mobile #stage{position:absolute;inset:calc(var(--head) + var(--hud)) var(--sr) var(--hand) var(--sl);pointer-events:none}
+.mobile #world{inset:auto auto auto 50%;transform:translateX(-50%);overflow:visible}
+.mobile #outskirts{display:block}
+.mobile #keys,.mobile #hint,.mobile .logo{display:none}
+.mobile header,.mobile .nav{position:static}
+.mobile .icon,.mobile .tabs,.mobile #expand{display:flex;align-items:center;justify-content:center;position:absolute;border:var(--frame);box-shadow:0 2px var(--ink);z-index:3}
+.mobile .icon{width:var(--icon);height:var(--icon);top:calc(var(--st) + 6px);border-radius:14px}
+.mobile .icon svg{width:23px;height:23px}
+.mobile #sound,.mobile #expand{left:calc(var(--sl) + 8px)}
+.mobile #pause,.mobile #reset{right:calc(var(--sr) + 8px)}
+.mobile #reset,.mobile #expand{top:calc(var(--st) + var(--icon) + 15px)}
+.mobile .tabs{top:calc(var(--head) + var(--hud) + 5px);left:var(--mid);transform:translateX(-50%);padding:2px;gap:2px;border-radius:13px;margin:0;white-space:nowrap}
+.mobile .tabs button{font-size:14px;min-height:33px;padding:4px 12px;border-radius:9px}
+.mobile:is([data-phase=playing],[data-phase=result]) .tabs{display:none}
+.mobile #hud{inset:calc(var(--head) + 4px) calc(var(--sr) + 60px) auto calc(var(--sl) + 60px);height:var(--hud);pointer-events:none}
+.mobile .fighter{width:calc(50% - 32px);--face:46px}
+.mobile .portrait{width:var(--face);height:var(--face);border:var(--frame);box-shadow:0 2px var(--ink),inset 0 0 0 2px var(--cream)}
+.mobile .portrait svg{width:100%;height:100%}
+.mobile .sup{height:19px;gap:6px;margin-left:calc(var(--face) + 3px)}
+.mobile .tag{font-size:11px;letter-spacing:0;padding:3px 5px;border-radius:6px}
+.mobile .sup strong,.mobile .health{font-size:15px;letter-spacing:1px;-webkit-text-stroke:3.4px var(--ink);text-shadow:0 1px var(--ink)}
+.mobile .wins{width:32px;height:17px}
+.mobile .bar{left:calc(var(--face) - 4px);right:-2px;top:21px;height:19px;border:var(--frame);border-radius:5px;box-shadow:0 1.5px var(--ink)}
+.mobile .bar i{box-shadow:inset 0 3px var(--light),inset 0 -3px var(--shade)}
+.mobile .bar .ghost{box-shadow:none}
+.mobile .bar:after{background-size:200%}
+.mobile .meter{top:42px;left:var(--face);width:50%}
+.mobile .meter svg{width:17px;height:17px}
+.mobile .meter>div{width:calc(100% - 15px);height:11px;border-width:2px;box-shadow:0 1px var(--ink)}
+.mobile .meter i{box-shadow:inset 0 2px #fff396,inset 0 -2px #ffa31a}
+.mobile .timer{top:calc(var(--head) + 4px);left:var(--mid);width:55px;height:51px;border-width:3px;border-radius:15px 15px 20px 20px;box-shadow:0 2px var(--ink),inset 0 -4px #ffd583}
+.mobile #time{font-size:29px;letter-spacing:-1px;padding-right:3px;-webkit-text-stroke:1px}
+.mobile #round{font-size:11px;line-height:15px;height:16px;padding:0;letter-spacing:0;margin:0 -4px;white-space:nowrap}
+.mobile #announcement{inset:calc(var(--head) + var(--hud) + 4px) auto auto var(--mid);font-size:clamp(23px,4.6vw,40px);transform:translateX(-50%) rotate(-5deg);letter-spacing:2px;-webkit-text-stroke-width:6px;filter:drop-shadow(0 3px var(--ink))}
+.mobile #prompt,.mobile #prompt.modal{inset:var(--center) auto auto var(--mid);transform:translate(-50%,-50%);width:100%;margin:0}
+.mobile #headline{font-size:clamp(36px,7vw,70px);letter-spacing:-5px;padding-right:7px;-webkit-text-stroke-width:7px;filter:drop-shadow(0 3px var(--ink))}
+.mobile #headline span+span{transform:translateY(5px)}
+.mobile #go{margin:12px auto 0;letter-spacing:1px;font-size:19px;line-height:1.1;min-width:102px;min-height:46px;border-width:3px;padding:8px 9px 10px 14px;box-shadow:0 3px var(--ink),inset 0 3px #fff7a0,inset 0 -4px #ff9d31,0 7px #ad694346}
+.mobile #go:before{border-width:8px 0 8px 12px;margin-right:6px}
+.mobile #prompt.modal #headline{font-size:clamp(28px,5vw,48px);letter-spacing:3px;padding:0}
+.mobile #subtitle{font-size:16px;letter-spacing:1px;margin-top:10px;-webkit-text-stroke-width:4px}
+.mobile.roomy #prompt:not(.modal){top:var(--floor);transform:translateX(-50%)}
+.mobile.roomy #prompt:not(.modal) #headline{position:absolute;left:50%;top:calc(var(--center) - var(--floor));transform:translate(-50%,-55%) rotate(-9deg);font-size:clamp(32px,9vw,58px)}
+.mobile.roomy #prompt:not(.modal) #go{margin:0 auto;min-width:148px;font-size:23px;min-height:54px;letter-spacing:3px}
+
+/* Each pad owns its pointers, even when both players press at the same time. */
+.mobile footer{inset:auto 0 0;height:var(--hand);align-items:center;padding:0 calc(var(--edge) + var(--sr)) calc(var(--sb) + 6px) calc(var(--edge) + var(--sl));gap:12px}
+.mobile .pad{position:relative;display:flex}
+.mobile:not(.dual) #touch2{display:none}
+.mobile .pad{flex:1;min-width:0;align-items:center;justify-content:space-between;--key:clamp(44px,calc(var(--deck) - 18px),76px);--gap:clamp(6px,1.4vw,14px)}
+.mobile .pad>div{display:flex;align-items:center;gap:var(--gap)}
+.mobile .pad button{font-size:clamp(14px,2.05vw,21px);padding:0;display:flex;align-items:center;justify-content:center;gap:3px;flex-direction:column;
+  font-weight:900;white-space:nowrap;line-height:1.1;min-width:0;height:var(--key);width:clamp(46px,8.4vw,94px);
+  background:var(--cream);border:3px solid var(--ink);border-radius:32%;box-shadow:0 4px var(--ink),inset 0 -5px #e9d5af,inset 0 3px #fff;touch-action:none}
+.mobile .pad svg{width:1.45em;height:1.45em;fill:currentColor;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;pointer-events:none}
+.mobile .directions button:nth-child(-n+2) svg{width:1.85em;height:1.85em}
+.mobile .moves button{width:clamp(50px,10vw,106px);border-radius:40px}
+.mobile .pad [data-action=guard]{background:#afe8ff;box-shadow:0 4px var(--ink),inset 0 -5px #65bada,inset 0 3px #ecfbff}
+.mobile .pad [data-action=punch]{background:#ff9d86;box-shadow:0 4px var(--ink),inset 0 -5px #ed6558,inset 0 3px #ffd4a9}
+.mobile .pad [data-action=spin]{background:var(--gold);box-shadow:0 4px var(--ink),inset 0 -5px #ff9d31,inset 0 3px #fff6a8}
+.mobile .pad button:active{translate:0 0}
+.mobile .pad button.down{translate:0 3px;box-shadow:0 1px var(--ink),inset 0 4px #432e4838;filter:saturate(1.25) brightness(.93)}
+.mobile.dual .pad{display:grid;grid-template-columns:4fr 3fr;gap:4px;--gap:4px;--key:clamp(43px,6vw,70px)}
+.mobile.dual .pad>div{display:flex}
+.mobile.dual .pad button{width:0;flex:1;border-width:2px;font-size:clamp(12px,1.65vw,18px)}
+.mobile.dual .pad .moves button{border-radius:15px}
+.mobile.dual .pad [data-action=spin]{font-size:clamp(11px,1.5vw,17px)}
+.mobile.dual .pad .directions button:nth-child(-n+2){background:#ffc5b9}
+.mobile.dual #touch2 .directions button:nth-child(-n+2){background:#b2ceff}
+.mobile.dual .pad:after{content:"P1";position:absolute;left:1px;top:calc(50% - var(--key)/2 - 8px);background:var(--ink);color:#ffb4a3;font:bold 10px/14px Arial;padding:0 5px;border-radius:6px;pointer-events:none}
+.mobile.dual #touch2:after{content:"P2";color:#a9d8ff}
+@media (orientation:landscape){
+  .mobile:is([data-phase=playing],[data-phase=result]) :is(#expand,#reset){display:none}
+}
+@media (orientation:landscape) and (max-height:360px){
+  #game.mobile{--hud:54px;--deck:61px;--icon:39px}
+  .mobile .pad button{gap:1px;font-size:14px}
+  .mobile .pad [data-action=spin] svg,.mobile .pad [data-action=crouch] svg,.mobile .pad [data-action=jump] svg{display:none}
+  .mobile:not(.dual) .pad [data-action=spin]{width:70px}
+  .mobile .tabs{top:calc(var(--head) + var(--hud) + 3px)}
+  .mobile .tabs button{font-size:13px;min-height:29px}
+  .mobile #prompt,.mobile #prompt.modal{top:calc(var(--center) + 16px)}
+  .mobile #headline{font-size:34px}
+  .mobile #go{margin-top:7px;font-size:17px;min-width:90px;min-height:43px}
+  .mobile #prompt.modal #headline{font-size:28px}
+  .mobile #subtitle{margin:5px auto;font-size:13px}
+}
+@media (orientation:portrait){
+  #game.mobile{--chrome:clamp(64px,9vh,86px);--deck:clamp(178px,28vh,290px);--hud:64px}
+  .mobile .logo{display:flex;top:calc(var(--st) + var(--chrome)/2 - 19px);left:calc(var(--sl) + 12px);font-size:clamp(22px,6.7vw,36px);letter-spacing:2px}
+  .mobile .logo span{-webkit-text-stroke-width:5px;text-shadow:1px 0 currentColor}
+  .mobile .logo svg{width:24px;height:30px}
+  .mobile .nav{display:flex;justify-content:flex-end;gap:clamp(5px,1.6vw,12px);padding-right:calc(var(--sr) + var(--edge));height:var(--chrome);top:var(--st);left:0;right:0;position:absolute}
+  .mobile .nav .icon,.mobile .nav #expand{position:static}
+  .mobile #hud{left:calc(var(--sl) + var(--edge));right:calc(var(--sr) + var(--edge))}
+  .mobile .tabs{top:calc(var(--chrome) + var(--hud) + 8px)}
+  .mobile .tabs button{min-height:35px;padding:5px 18px}
+  .mobile footer{flex-direction:column;background:#ffefc6;border:3px solid var(--ink);border-bottom:0;border-radius:30px 30px 0 0;
+    box-shadow:inset 0 6px #fffbe6,0 -5px #528a5244;padding:clamp(12px,2.3vh,28px) calc(var(--sr) + 4vw) calc(var(--sb) + 12px) calc(var(--sl) + 4vw);gap:clamp(7px,1.6vh,18px)}
+  .mobile .pad{width:100%;--gap:clamp(7px,1.5vh,14px);--key:clamp(48px,8.7vh,90px);justify-content:space-between;max-width:640px}
+  .mobile:not(.dual) .pad>div{display:grid;grid-template-columns:1fr 1fr;width:47.5%;gap:var(--gap)}
+  .mobile:not(.dual) .pad button{width:100%;font-size:clamp(15px,4.1vw,22px);border-radius:20px}
+  .mobile:not(.dual) .moves [data-action=spin]{grid-column:1/3;flex-direction:row;gap:7px;border-radius:40px;font-size:clamp(18px,5vw,24px)}
+  .mobile #mobileTip{display:flex;align-items:center;font-size:clamp(12px,3.3vw,17px);gap:6px;line-height:22px;color:#82593f;white-space:nowrap}
+  .mobile #mobileTip b{color:var(--ink)}
+  .mobile #mobileTip i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#de9960;margin:0 4px}
+  .mobile.dual footer{padding-inline:calc(var(--sl) + 7px) calc(var(--sr) + 7px)}
+  .mobile.dual .pad{--key:clamp(46px,8vh,78px);--gap:5px;max-width:640px}
+  .mobile.dual .pad button{font-size:clamp(12px,3.1vw,18px)}
+  .mobile.dual .pad [data-action=spin]{font-size:clamp(11px,2.95vw,17px)}
+}
+@media (max-width:600px){
+  .mobile .fighter{--face:0px}
+  .mobile .portrait,.mobile .sup .tag{display:none}
+  .mobile .meter{width:72%}
+  .mobile .sup{margin-left:0;gap:4px}
+  .mobile .bar{left:0}
+  .mobile .wins{width:26px}
+  .mobile .sup strong,.mobile .health{font-size:14px;letter-spacing:0}
+}
+@media (max-width:360px){
+  #game.mobile{--icon:39px}
+  .mobile .logo svg{display:none}
+  .mobile .logo{font-size:21px;top:calc(var(--st) + var(--chrome)/2 - 15px)}
+  .mobile:not(.dual) .directions button span{font-size:13px}
+}
+@media (orientation:portrait) and (max-height:600px){
+  #game.mobile{--chrome:55px;--deck:145px;--hud:59px}
+  .mobile footer{padding-top:6px;gap:5px;padding-bottom:calc(var(--sb) + 7px)}
+  .mobile #mobileTip{display:none}
+  .mobile .pad{--key:51px;--gap:9px}
+  .mobile .tabs{top:calc(var(--chrome) + var(--hud) + 3px)}
+  .mobile .tabs button{min-height:31px}
+  .mobile.roomy #prompt:not(.modal) #go{min-height:45px;font-size:20px}
+}
+@media (orientation:landscape) and (max-width:700px){
+  .mobile.dual .pad{gap:2px;--gap:2px}
+  .mobile.dual .pad button{font-size:12px}
+  .mobile.dual .pad [data-action=spin]{font-size:10px}
+  .mobile.dual footer{gap:8px;padding-inline:calc(var(--sl) + 6px) calc(var(--sr) + 6px)}
 }
 </style>
 </head>
 <body>
 <main id="game" aria-label="猪猪乱斗">
-  <svg viewBox="0 0 1440 810" width="1440" height="810" id="world" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <div id="stage"><svg viewBox="0 0 1440 810" width="1440" height="810" id="world" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
   <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#6fd8ff"/><stop offset="1" stop-color="#fffad4"/></linearGradient>
   <linearGradient id="field" x2="0" y2="1"><stop stop-color="#bfe674"/><stop offset="1" stop-color="#7ecf68"/></linearGradient>
@@ -175,6 +319,23 @@ kbd{background:#fffef4;min-width:39px;padding:0 7px;text-align:center;display:in
     </g>
   </g>
 </defs>
+<g id="land">
+<g id="outskirts">
+  <rect width="1440" y="-2000" height="2001" fill="#6fd8ff"/>
+  <g opacity=".72">
+    <use href="#cloud" transform="translate(-80 -125) scale(1.85)"/>
+    <use href="#cloud" transform="translate(320 -282) scale(.64)"/>
+    <use href="#cloud" transform="translate(1030 -204) scale(1.2)"/>
+    <use href="#cloud" transform="translate(1270 -32) scale(1.45)"/>
+  </g>
+  <rect width="1440" y="810" height="2000" fill="#7ecf68"/>
+  <path fill="#73c466" d="M0 910Q300 1040 790 960T1440 940V1760H0"/>
+  <use href="#grass" x="75" y="865"/><use href="#grass" x="1285" y="937"/>
+  <use href="#grass" x="367" y="985"/><use href="#grass" x="1144" y="822"/>
+  <use href="#flower" transform="translate(248 872) scale(1.35)"/>
+  <use href="#flower" transform="translate(1350 905) scale(1.6)"/>
+  <use href="#flower" transform="translate(1034 992) scale(.9)"/>
+</g>
 <rect width="1440" height="563" fill="url(#sky)"/>
 <g id="scenery">
   <circle cx="952" cy="229" r="81" fill="#fff9d9" opacity=".42"/>
@@ -250,15 +411,16 @@ kbd{background:#fffef4;min-width:39px;padding:0 7px;text-align:center;display:in
   </g>
   <use href="#border" transform="translate(1440 -4) scale(-1 1)"/>
 </g>
-<g id="playfield">
+</g>
+<g id="camera"><g id="playfield">
   <g fill="#b36e43" opacity=".3"><ellipse id="floor0" cy="628" rx="195" ry="25"/><ellipse id="floor1" cy="628" rx="195" ry="25"/></g>
   <g id="trails"></g>
   <g id="player0"></g><g id="player1"></g>
   <g id="shields"><use href="#shield" id="shield0"/><use href="#shield" id="shield1"/></g>
   <g id="sparks"></g>
-</g>
+</g></g>
 </svg>
-
+</div>
   <svg width="0" height="0" style="position:absolute">
     <defs>
       <g id="pig">
@@ -279,6 +441,7 @@ kbd{background:#fffef4;min-width:39px;padding:0 7px;text-align:center;display:in
     <div class="nav">
       <div class="tabs"><button id="solo">人机对战</button><button id="duo">本地双人</button></div>
       <button class="icon" id="sound" aria-label="音效" title="音效 M"><svg viewBox="0 0 30 30"><path d="M3 11H8L16 5V25L8 19H3Z" fill="currentColor"/><path id="waves" d="M20 10Q25 15 20 20M24 6Q33 15 24 24"/></svg></button>
+      <button class="icon" id="expand" aria-label="全屏" title="全屏" hidden><svg viewBox="0 0 30 30"><path d="M4 11V4H11M19 4H26V11M26 19V26H19M11 26H4V19" stroke-width="3.6"/></svg></button>
       <button class="icon" id="pause" aria-label="暂停" title="暂停 Esc"><svg viewBox="0 0 30 30"><path d="M10 7V23M20 7V23" stroke-width="6"/></svg></button>
       <button class="icon" id="reset" aria-label="重新开局" title="重新开局 R"><svg viewBox="0 0 30 30"><path d="M5 13a10 10 0 111 8M4 5L5 14 13 11" stroke-width="4"/></svg></button>
     </div>
@@ -313,10 +476,20 @@ kbd{background:#fffef4;min-width:39px;padding:0 7px;text-align:center;display:in
   </div>
   <footer>
     <div id="keys"></div>
-    <div id="touch">
-      <div><button data-action="left">◀</button><button data-action="right">▶</button><button data-action="jump">▲</button><button data-action="crouch">蹲伏</button></div>
-      <div><button data-action="guard">防守</button><button data-action="punch"><span>出拳</span></button><button data-action="spin">风车拳</button></div>
+    <div id="touch" class="pad" aria-label="桃桃 P1">
+      <div class="directions">
+        <button data-action="left" aria-label="向左"><svg viewBox="0 0 24 24"><path d="M21 8H12V3L2 12 12 21V16H21Z"/></svg></button>
+        <button data-action="right" aria-label="向右"><svg viewBox="0 0 24 24"><path d="M3 8H12V3L22 12 12 21V16H3Z"/></svg></button>
+        <button data-action="jump"><svg viewBox="0 0 24 24"><path d="M8 21V12H3L12 2 21 12H16V21Z"/></svg><span>跳跃</span></button>
+        <button data-action="crouch"><svg viewBox="0 0 24 24"><path d="M8 3V12H3L12 22 21 12H16V3Z"/></svg><span>蹲伏</span></button>
+      </div>
+      <div class="moves">
+        <button data-action="guard">防守</button>
+        <button data-action="punch">出拳</button>
+        <button data-action="spin"><svg viewBox="0 0 24 24"><use href="#bolt"/></svg>风车拳</button>
+      </div>
     </div>
+    <div id="mobileTip"><b>蹲伏 + 出拳</b> 拱猪 <i></i> <b>一格能量</b> 风车拳</div>
   </footer>
 </main>
 <script>// Generated by bundle.cjs · Mori Runtime
@@ -1727,12 +1900,62 @@ const pigs=models.map((model,i)=>({
 const STEP=1/60, GROUND=628, COST=50;
 const game={phase:'ready',local:false,sound:true,clock:0,freeze:0,shake:0};
 const held=new Map(), fx=[];
+const pad2=el('touch').cloneNode(true);
+pad2.id='touch2';pad2.setAttribute('aria-label','芋圆 P2');
+el('touch').after(pad2);
+const pads=[el('touch'),pad2];
+const phone=matchMedia('(pointer: coarse), (max-width: 700px), (any-pointer: coarse) and (max-width: 1100px)');
+const camera={zoom:1,previous:0};
 let audio;
+function followJump(){
+  // Keep the tallest jump below the HUD on short screens. Apply this after all world-space math.
+  const rise=Math.min(1,Math.max(pigs[0].z||0,pigs[1].z||0)/210);
+  const amount=rise*(1-camera.zoom);
+  if(camera.previous===amount)return;
+  camera.previous=amount;
+  if(!amount)el('camera').removeAttribute('transform');
+  else el('camera').setAttribute('transform',
+    `translate(720 ${GROUND+amount*132}) scale(${1-amount}) translate(-720 -${GROUND})`);
+}
+// Keep physics in arena coordinates. Only the backdrop extends to the edges of wide screens.
+function fitArena(){
+  const root=el('game'), world=el('world');
+  if(!root.classList.contains('mobile')){
+    camera.zoom=1;followJump();
+    world.removeAttribute('style');el('land').removeAttribute('transform');
+    return;
+  }
+  const stage=el('stage');
+  const w=stage.clientWidth,h=stage.clientHeight;
+  if(!w||!h)return;
+  const scale=Math.min(w/1440,h/454);
+  const roomy=h>scale*404+120;
+  const ground=h/2+(roomy?103:155)*scale;
+  // At the jump apex allow 552 arena units for the airborne pose and 132 for the camera offset.
+  camera.zoom=clamp((ground/scale+132-10)/(552+132),.72,1);
+  followJump();
+  const mid=stage.offsetLeft+w/2;
+  const stretch=2*Math.max(mid,root.clientWidth-mid)/(1440*scale);
+  el('land').setAttribute('transform',`translate(720 0) scale(${stretch} 1) translate(-720 0)`);
+  Object.assign(world.style,{width:1440*scale+'px',height:810*scale+'px',top:ground-GROUND*scale+'px'});
+  root.classList.toggle('roomy',roomy);
+  root.style.setProperty('--mid',mid+'px');
+  root.style.setProperty('--center',stage.offsetTop+ground-151*scale+'px');
+  root.style.setProperty('--floor',stage.offsetTop+ground+99*scale+clamp((h-scale*720-68)*.16,0,34)+'px');
+}
 function resize(){
-  const scale=Math.min(innerWidth/1440,innerHeight/810);
-  el('game').style.transform='scale('+scale+')';
+  const root=el('game');
+  root.classList.toggle('mobile',phone.matches);
+  root.style.transform=phone.matches?'':'scale('+Math.min(innerWidth/1440,innerHeight/810)+')';
+  fitArena();
 }
 addEventListener('resize',resize);
+window.visualViewport?.addEventListener('resize',resize);
+phone.addEventListener('change',resize);
+matchMedia('(orientation: portrait)').addEventListener('change',()=>{
+  if(phone.matches)clearInput();
+});
+new ResizeObserver(fitArena).observe(el('stage'));
 resize();
 
 function wakeAudio(){
@@ -1833,6 +2056,7 @@ function keyset(player){
 function mode(local){
   game.local=local;
   el('game').classList.toggle('dual',local);
+  fitArena();
   el('solo').setAttribute('aria-pressed',String(!local));
   el('duo').setAttribute('aria-pressed',String(local));
   el('keys').innerHTML=local?keyset('P1')+keyset('P2'):keyset('');
@@ -1841,6 +2065,7 @@ function mode(local){
 }
 function screen(phase,title='',sub=''){
   game.phase=phase;
+  el('game').dataset.phase=phase;
   const opening=phase==='ready', modal=phase==='paused'||phase==='over';
   el('prompt').hidden=!opening&&!modal;
   el('veil').hidden=!modal;
@@ -1955,7 +2180,7 @@ const bindings={
 function clearInput(){
   held.clear();
   for(const p of pigs){p.buffer={};p.input={}}
-  document.querySelectorAll('.down').forEach(b=>b.classList.remove('down'));
+  for(const pad of pads)showButtons(pad);
 }
 function press(code,i,action){
   if(i&&!game.local)return;
@@ -1993,16 +2218,50 @@ function loseFocus(){
 }
 addEventListener('blur',loseFocus);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
-for(const b of document.querySelectorAll('[data-action]')){
-  b.onpointerdown=e=>{
-    e.preventDefault();b.setPointerCapture(e.pointerId);
-    press(e.pointerId,0,b.dataset.action);b.classList.add('down');
-  };
-  b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{
-    release(e.pointerId);b.classList.remove('down');
-  };
-  b.oncontextmenu=e=>e.preventDefault();
+function showButtons(pad){
+  const actions=new Set();
+  for(const [player,action] of held.values())if(pads[player]===pad)actions.add(action);
+  for(const b of pad.querySelectorAll('button'))b.classList.toggle('down',actions.has(b.dataset.action));
+  pad.querySelector('[data-action=punch]').textContent=actions.has('crouch')?'拱猪':'出拳';
 }
+// Capture each finger separately. Sliding between directions releases the old key immediately.
+for(const [i,pad] of pads.entries()){
+  function update(e,b){
+    const id=e.pointerId,action=b?.dataset.action;
+    if(held.get(id)?.[1]===action)return;
+    release(id);
+    if(action)press(id,i,action);
+    showButtons(pad);
+  }
+  pad.onpointerdown=e=>{
+    const button=e.target.closest('button');
+    if(!button||e.button!==0)return;
+    e.preventDefault();pad.setPointerCapture(e.pointerId);
+    update(e,button);
+  };
+  pad.onpointermove=e=>{
+    if(!pad.hasPointerCapture(e.pointerId))return;
+    const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('button');
+    update(e,b&&pad.contains(b)?b:null);
+  };
+  pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=e=>update(e,null);
+  pad.oncontextmenu=e=>e.preventDefault();
+}
+const fullscreen=el('expand');
+fullscreen.hidden=!document.fullscreenEnabled;
+fullscreen.onclick=async()=>{
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  }catch{fullscreen.hidden=true}
+};
+document.addEventListener('fullscreenchange',()=>{
+  const active=!!document.fullscreenElement;
+  fullscreen.setAttribute('aria-label',active?'退出全屏':'全屏');
+  fullscreen.title=active?'退出全屏':'全屏';
+  fullscreen.querySelector('path').setAttribute('d',active?'M4 11H11V4M19 4V11H26M26 19H19V26M11 26V19H4':'M4 11V4H11M19 4H26V11M26 19V26H19M11 26H4V19');
+  resize();
+});
 el('solo').onclick=()=>{if(game.local)mode(false)};
 el('duo').onclick=()=>{if(!game.local)mode(true)};
 el('go').onclick=start;
@@ -2059,6 +2318,7 @@ function controls(p,op){
 }
 function place(p){
   p.actor.setTransform({x:p.x,y:GROUND-p.z,flipX:p.dir>0,scale:1});
+  if(p.i===1)followJump();
   const shield=el('shield'+p.i);
   shield.style.display=p.guard?'':'none';
   if(p.guard){
